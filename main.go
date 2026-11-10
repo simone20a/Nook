@@ -16,6 +16,7 @@ import (
 
 const usage = `Usage:
   nook                      open the notes
+  nook -f <folder>          open the notes in <folder> for this run (default: ~/.nook)
   nook config init          write a documented ~/.config/Nook/config.toml
   nook config path          print the path of the configuration file
   nook config show          print the settings in effect and where they come from
@@ -24,8 +25,13 @@ const usage = `Usage:
 `
 
 func main() {
-	if len(os.Args) > 1 {
-		os.Exit(command(os.Args[1:]))
+	folder, args, err := config.FolderArg(os.Args[1:])
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "nook:", err)
+		os.Exit(2)
+	}
+	if len(args) > 0 {
+		os.Exit(command(args))
 	}
 
 	home, err := os.UserHomeDir()
@@ -44,15 +50,25 @@ func main() {
 	app.SetVim(cfg.Vim)
 	app.SetReading(cfg.Reading)
 
+	// -f wins over the configuration and NOOK_DIR, for this run only.
 	root := cfg.NotesDir
+	if folder != "" {
+		root = folder
+	}
 	if root == "" {
 		root = filepath.Join(home, ".nook")
+	}
+	if st, err := os.Stat(root); err == nil && !st.IsDir() {
+		fatal(fmt.Errorf("%s is not a folder", root))
 	}
 	if err := os.MkdirAll(root, 0o755); err != nil {
 		fatal(err)
 	}
 
-	importLegacy(home, root)
+	// The old databases belong to the usual notes folder, not to a temporary one.
+	if folder == "" {
+		importLegacy(home, root)
+	}
 
 	st, err := store.Open(root)
 	if err != nil {

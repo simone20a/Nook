@@ -42,6 +42,17 @@ any other editor too. Deleting a note or a folder removes it from the disk for g
 (there is no trash). Only `.md` files and
 folders are shown, any other file in the folder is left alone.
 
+To work in another folder for a single run, pass `-f`:
+
+```sh
+./nook -f ~/Documents/project-notes   # also -f=DIR, --folder DIR
+```
+
+`-f` wins over `notes_dir` and `NOOK_DIR`, applies to that run only and changes
+nothing in the configuration; without it Nook uses `~/.nook` (or `notes_dir`). The
+folder is created if it does not exist, `~` is expanded and a relative path is
+taken from where you run Nook. The daily notes go in its `Daily` folder.
+
 Nook uses its dark colour theme by default. Switch to the light one, follow the
 terminal's background, or write your own in the [configuration](#configuration)
 (`theme = "light"`), or for a single run with `NOOK_THEME=light ./nook`.

@@ -135,3 +135,31 @@ func TestInit(t *testing.T) {
 		t.Errorf("second Init: %v", err)
 	}
 }
+
+func TestFolderArg(t *testing.T) {
+	home := func() (string, error) { return "/h", nil }
+	cases := []struct {
+		args []string
+		dir  string
+		rest []string
+		err  bool
+	}{
+		{nil, "", nil, false},
+		{[]string{"-f", "/tmp/x"}, "/tmp/x", nil, false},
+		{[]string{"-f=/tmp/x"}, "/tmp/x", nil, false},
+		{[]string{"--folder", "~/n"}, "/h/n", nil, false},
+		{[]string{"--folder=~"}, "/h", nil, false},
+		{[]string{"config", "-f", "/a", "show"}, "/a", []string{"config", "show"}, false},
+		{[]string{"-f"}, "", nil, true},
+		{[]string{"-f="}, "", nil, true},
+	}
+	for _, c := range cases {
+		dir, rest, err := folderArg(c.args, home)
+		if (err != nil) != c.err || dir != c.dir || strings.Join(rest, " ") != strings.Join(c.rest, " ") {
+			t.Errorf("%v -> %q %v %v; want %q %v err=%v", c.args, dir, rest, err, c.dir, c.rest, c.err)
+		}
+	}
+	if dir, _, _ := folderArg([]string{"-f", "rel"}, home); !filepath.IsAbs(dir) {
+		t.Errorf("relative folder not made absolute: %q", dir)
+	}
+}
