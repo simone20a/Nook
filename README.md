@@ -144,10 +144,20 @@ The Focus Line of a table row still shows the raw text.
 | `alt+←` / `alt+→` (or `ctrl+←` / `ctrl+→`) | word backward / forward |
 | `shift` + any of the moves above | select (by character, word, line or document) |
 | mouse drag | select from the pressed point to the cell reached |
-| `backspace` / `delete` / `enter` | delete / delete forward / new line |
+| `backspace` / `delete` / `enter` | delete / delete forward / new line (see [Lists](#lists)) |
 | `alt+backspace` / `alt+delete` (or `ctrl+w` / `ctrl+delete`) | delete the previous / next word |
 | `ctrl+u` / `ctrl+k` (`cmd+backspace` / `cmd+delete`) | delete to start / end of line |
 | `ctrl+shift+z` / `ctrl+y` | undo / redo (see below) |
+
+### Lists
+
+`enter` at the end of a list item starts the next one: the same bullet (`-`,
+`*`, `+`) with the same indentation, the next number (`1.` → `2.`), or a new
+unchecked box for `- [ ]` / `- [x]` items. If you press `enter` inside the item,
+the text after the cursor moves to the new item. `enter` on an empty item ends
+the list (the marker is removed). Nothing is continued when the cursor is inside
+the marker, inside a fenced code block, or when you paste text. Numbers of the
+items that follow are not renumbered. It also works in vim INSERT mode.
 
 ### Moving, selecting and deleting by word, line and document
 

@@ -150,7 +150,7 @@ func (e Editor) update(key tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case "ctrl+k":
 		e.deleteToLineEnd()
 	case "enter":
-		e.newline()
+		e.newlineContinue()
 
 	default:
 		e = e.insertKeyText(key)
