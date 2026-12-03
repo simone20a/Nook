@@ -215,8 +215,10 @@ of each command:
   `ctrl+u` / `ctrl+k` to the line edges. Only the `cmd` spellings are
   unavailable there.
 
-In the *Save / Discard / Cancel* popup: `←`/`→` choose, `enter` confirms, `esc`
-returns to the editor.
+The *Save / Discard / Cancel* popup is laid out like the formatting palette, with
+the note's name and a line explaining each choice: press `s`, `d` or `c` to pick one
+at once, or move with `↑`/`↓` (or `←`/`→`) and press `enter`; `esc` returns to the
+editor.
 
 The selection is visible: selected text is highlighted both on the (raw) Focus
 Line and on rendered lines, where the highlight is mapped onto the markdown

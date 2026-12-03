@@ -198,12 +198,19 @@ func (s editorScreen) edUpdateKey(keyMsg tea.KeyMsg) (editorScreen, tea.Cmd) {
 
 	if s.mode == edPrompt {
 		switch key {
-		case "left":
+		case "left", "up":
 			s.promptChoice = (s.promptChoice + len(edPromptChoices) - 1) % len(edPromptChoices)
 			return s, nil
-		case "right":
+		case "right", "down", "tab":
 			s.promptChoice = (s.promptChoice + 1) % len(edPromptChoices)
 			return s, nil
+		case "s", "d", "c":
+			for i, k := range edPromptKeys {
+				if k == key {
+					s.promptChoice = i
+				}
+			}
+			return s.edConfirmPrompt()
 		case "enter":
 			return s.edConfirmPrompt()
 		case "esc":
@@ -546,27 +553,41 @@ func (s editorScreen) edConfirmPrompt() (editorScreen, tea.Cmd) {
 	}
 }
 
-// promptBox builds the content of the Save/Discard/Cancel popup: the title
-// row, an empty row and the row of choices with the current one between
-// square brackets.
+// edPromptHints are the explanations of the choices of the exit popup, and the
+// letter that picks each one at once.
+var (
+	edPromptHints = []string{"write the note, then go back", "throw the changes away", "keep editing"}
+	edPromptKeys  = []string{"s", "d", "c"}
+)
+
+// promptBox builds the content of the Save/Discard/Cancel popup, in the style of
+// the formatting palette: a title, the name of the note, then the choices one
+// per row with their letter and an explanation, the current one highlighted,
+// and a line on how to use it.
 func promptBox(s editorScreen) string {
-	nameW := 0
-	for _, c := range edPromptChoices {
-		if len(c) > nameW {
-			nameW = len(c)
-		}
+	const labelW, hintW = 9, 28
+	width := 2 + 1 + 2 + labelW + hintW
+
+	name := s.note.Title
+	if name == "" {
+		name = "this note"
 	}
-	parts := make([]string, len(edPromptChoices))
+	lines := []string{
+		theme.BannerAcc.Render("Unsaved changes"),
+		theme.DimText.Render(truncatePlain(name, width)),
+		"",
+	}
 	for i, c := range edPromptChoices {
-		label := c + strings.Repeat(" ", nameW-len(c))
 		if i == s.promptChoice {
-			parts[i] = theme.Selected.Render("[" + label + "]")
-		} else {
-			parts[i] = theme.DimText.Render(" " + label + " ")
+			plain := "› " + edPromptKeys[i] + "  " + padPlain(c, labelW) + padPlain(edPromptHints[i], hintW)
+			lines = append(lines, theme.Rev.Render(padPlain(plain, width)))
+			continue
 		}
+		lines = append(lines, "  "+theme.BannerAcc.Render(edPromptKeys[i])+"  "+
+			padPlain(c, labelW)+theme.DimText.Render(padPlain(edPromptHints[i], hintW)))
 	}
-	line := truncatePlain(strings.Join(parts, " "), maxPopupW(s.width))
-	return theme.DimText.Render("Unsaved changes") + "\n\n" + line
+	lines = append(lines, "", theme.DimText.Render("letter, ↑/↓ + enter · esc cancels"))
+	return strings.Join(lines, "\n")
 }
 
 // View renders the editor screen: the text, the footer row, with the prompt popup
