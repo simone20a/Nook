@@ -362,18 +362,32 @@ func (e Editor) moveRight() Editor {
 	return e
 }
 
-// moveHome brings the cursor to the start of the line.
+// moveHome brings the cursor to the start of the line; at the start already,
+// to the end of the previous line, like the left arrow.
 func (e Editor) moveHome() Editor {
 	e.clearSelection()
-	e.cursorCol = 0
+	e.clampCol()
+	if e.cursorCol > 0 {
+		e.cursorCol = 0
+	} else if e.cursorLine > 0 {
+		e.cursorLine--
+		e.cursorCol = runeLen(e.currentLine())
+	}
 	e.ensureCursorVisible()
 	return e
 }
 
-// moveEnd brings the cursor to the end of the line.
+// moveEnd brings the cursor to the end of the line; at the end already, to
+// the start of the next line, like the right arrow.
 func (e Editor) moveEnd() Editor {
 	e.clearSelection()
-	e.cursorCol = runeLen(e.currentLine())
+	e.clampCol()
+	if e.cursorCol < runeLen(e.currentLine()) {
+		e.cursorCol = runeLen(e.currentLine())
+	} else if e.cursorLine < len(e.lines)-1 {
+		e.cursorLine++
+		e.cursorCol = 0
+	}
 	e.ensureCursorVisible()
 	return e
 }

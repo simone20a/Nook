@@ -28,3 +28,26 @@ func TestParseCSIu(t *testing.T) {
 		}
 	}
 }
+
+func TestParseCSISuper(t *testing.T) {
+	for seq, want := range map[string]string{
+		"1;9D":   "nav:line:back:move",
+		"1;10D":  "nav:line:back:select",
+		"1;9C":   "nav:line:fwd:move",
+		"1;10C":  "nav:line:fwd:select",
+		"1;9A":   "nav:doc:back:move",
+		"1;10B":  "nav:doc:fwd:select",
+		"3;9~":   "del:line:fwd",
+		"127;9u": "del:line:back",
+	} {
+		got, ok := parseCSIu(seq)
+		if !ok || got != want {
+			t.Errorf("parseCSIu(%q) = %q, %v; want %q", seq, got, ok, want)
+		}
+	}
+	for _, seq := range []string{"1;5D", "1;3D", "1;13D", "3;10~", "127;10u", "2;9~", "1;1D"} {
+		if got, ok := parseCSIu(seq); ok {
+			t.Errorf("parseCSIu(%q) = %q, want no action", seq, got)
+		}
+	}
+}

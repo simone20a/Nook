@@ -107,10 +107,14 @@ func (e Editor) update(key tea.KeyMsg) (tea.Model, tea.Cmd) {
 		e = e.pageUp()
 	case "pgdown":
 		e = e.pageDown()
-	case "ctrl+left", "alt+left":
+	case "ctrl+left", "alt+left", "alt+b":
 		e = e.moveWordLeft()
-	case "ctrl+right", "alt+right":
+	case "ctrl+right", "alt+right", "alt+f":
 		e = e.moveWordRight()
+	case "ctrl+a":
+		e = e.moveHome()
+	case "ctrl+e":
+		e = e.moveEnd()
 
 	case "shift+up":
 		e = withSelection(e, Editor.moveUp)
@@ -124,17 +128,23 @@ func (e Editor) update(key tea.KeyMsg) (tea.Model, tea.Cmd) {
 		e = withSelection(e, Editor.moveHome)
 	case "shift+end":
 		e = withSelection(e, Editor.moveEnd)
-	case "shift+ctrl+left":
+	case "ctrl+shift+left", "alt+shift+left":
 		e = withSelection(e, Editor.moveWordLeft)
-	case "shift+ctrl+right":
+	case "ctrl+shift+right", "alt+shift+right":
 		e = withSelection(e, Editor.moveWordRight)
+	case "ctrl+shift+up", "ctrl+shift+home":
+		e = withSelection(e, Editor.moveDocStart)
+	case "ctrl+shift+down", "ctrl+shift+end":
+		e = withSelection(e, Editor.moveDocEnd)
 
 	case "backspace":
 		e.backspace()
 	case "delete":
 		e.deleteForward()
-	case "alt+backspace":
+	case "alt+backspace", "ctrl+w", "ctrl+h":
 		e.deleteWordBack()
+	case "alt+delete", "ctrl+delete", "alt+d":
+		e.deleteWordForward()
 	case "ctrl+u":
 		e.deleteToLineStart()
 	case "ctrl+k":
@@ -284,17 +294,29 @@ func wordEndCol(line []rune, col int) int {
 	return i
 }
 
-// moveWordLeft brings the cursor to the start of the current or previous word.
+// moveWordLeft brings the cursor to the start of the current or previous
+// word; at the start of a line it goes on from the end of the previous one.
 func (e Editor) moveWordLeft() Editor {
 	e.clearSelection()
+	e.clampCol()
+	if e.cursorCol == 0 && e.cursorLine > 0 {
+		e.cursorLine--
+		e.cursorCol = runeLen(e.currentLine())
+	}
 	e.cursorCol = wordStartCol([]rune(e.currentLine()), e.cursorCol)
 	e.ensureCursorVisible()
 	return e
 }
 
-// moveWordRight brings the cursor to the end of the current or next word.
+// moveWordRight brings the cursor to the end of the current or next word; at
+// the end of a line it goes on from the start of the next one.
 func (e Editor) moveWordRight() Editor {
 	e.clearSelection()
+	e.clampCol()
+	if e.cursorCol >= runeLen(e.currentLine()) && e.cursorLine < len(e.lines)-1 {
+		e.cursorLine++
+		e.cursorCol = 0
+	}
 	e.cursorCol = wordEndCol([]rune(e.currentLine()), e.cursorCol)
 	e.ensureCursorVisible()
 	return e
@@ -384,34 +406,63 @@ func (e *Editor) deleteRange(from, to int) {
 }
 
 // deleteWordBack deletes from the cursor to the start of the current or
-// previous word (alt+backspace). At the start of a line, with no word before the cursor,
-// it deletes nothing.
+// previous word; at the start of a line it joins the line to the previous one.
 func (e *Editor) deleteWordBack() {
 	if e.selecting {
 		e.deleteSelection()
 		return
 	}
 	e.clampCol()
+	if e.cursorCol == 0 {
+		e.backspace()
+		return
+	}
 	e.deleteRange(wordStartCol([]rune(e.currentLine()), e.cursorCol), e.cursorCol)
 }
 
-// deleteToLineStart deletes from the cursor to the start of the line (ctrl+u).
+// deleteWordForward deletes from the cursor to the end of the current or next
+// word; at the end of a line it joins the next line to this one.
+func (e *Editor) deleteWordForward() {
+	if e.selecting {
+		e.deleteSelection()
+		return
+	}
+	e.clampCol()
+	line := []rune(e.currentLine())
+	if e.cursorCol >= len(line) {
+		e.deleteForward()
+		return
+	}
+	e.deleteRange(e.cursorCol, wordEndCol(line, e.cursorCol))
+}
+
+// deleteToLineStart deletes from the cursor to the start of the line; at the
+// start it joins the line to the previous one.
 func (e *Editor) deleteToLineStart() {
 	if e.selecting {
 		e.deleteSelection()
 		return
 	}
 	e.clampCol()
+	if e.cursorCol == 0 {
+		e.backspace()
+		return
+	}
 	e.deleteRange(0, e.cursorCol)
 }
 
-// deleteToLineEnd deletes from the cursor to the end of the line (ctrl+k).
+// deleteToLineEnd deletes from the cursor to the end of the line; at the end
+// it joins the next line to this one.
 func (e *Editor) deleteToLineEnd() {
 	if e.selecting {
 		e.deleteSelection()
 		return
 	}
 	e.clampCol()
+	if e.cursorCol >= runeLen(e.currentLine()) {
+		e.deleteForward()
+		return
+	}
 	e.deleteRange(e.cursorCol, runeLen(e.currentLine()))
 }
 

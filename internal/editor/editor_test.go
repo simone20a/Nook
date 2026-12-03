@@ -68,7 +68,7 @@ func TestHScroll(t *testing.T) {
 func TestClampCol(t *testing.T) {
 	e := New([]string{"abc", "d"}, 20, 3)
 
-	e = e.moveEnd()
+	e = e.moveHome().moveEnd()
 	if e.cursorCol != 3 {
 		t.Fatalf("cursorCol after moveEnd = %d, want 3", e.cursorCol)
 	}

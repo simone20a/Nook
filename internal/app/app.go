@@ -177,6 +177,18 @@ func (m Model) applyCSIAction(action string) (tea.Model, tea.Cmd) {
 	if m.screen != screenEditor || m.editor.mode != edEditing {
 		return m, nil
 	}
+	if strings.HasPrefix(action, csiNavPrefix) || strings.HasPrefix(action, csiDelPrefix) {
+		f := strings.Split(action, ":")
+		if len(f) >= 3 {
+			forward := f[2] == "fwd"
+			if f[0]+":" == csiNavPrefix && len(f) == 4 {
+				m.editor.ed = m.editor.ed.Navigate(f[1], forward, f[3] == "select")
+			} else if f[0]+":" == csiDelPrefix {
+				m.editor.ed = m.editor.ed.DeleteBy(f[1], forward)
+			}
+		}
+		return m, m.titleCmd()
+	}
 	switch action {
 	case csiUndo:
 		m.editor.ed = m.editor.ed.Undo()
