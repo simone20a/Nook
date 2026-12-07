@@ -239,11 +239,18 @@ func (e Editor) SetCursor(line, col int) Editor {
 
 // ensureCursorVisible adjusts the horizontal scroll so that the cursor stays in view.
 func (e *Editor) ensureCursorVisible() {
+	// The Focus Line draws the raw text after a gutter as wide as the markdown
+	// prefix (list marker, heading hashes, checkbox...), so the text window is
+	// narrower than the editor.
+	w := e.width - markdown.PrefixWidth(e.currentLine())
+	if w < 1 {
+		w = 1
+	}
 	if e.cursorCol < e.hScroll {
 		e.hScroll = e.cursorCol
 	}
-	if e.cursorCol >= e.hScroll+e.width {
-		e.hScroll = e.cursorCol - e.width + 1
+	if e.cursorCol >= e.hScroll+w {
+		e.hScroll = e.cursorCol - w + 1
 	}
 	if e.hScroll < 0 {
 		e.hScroll = 0

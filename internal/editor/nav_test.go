@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
+
+	"nook/internal/markdown"
 )
 
 func at(e Editor) (int, int) { return e.CursorRow(), e.CursorCol1() }
@@ -129,5 +131,21 @@ func TestAltBFAndWindowsAliases(t *testing.T) {
 	e = press(e, tea.KeyMsg{Type: tea.KeyCtrlShiftHome})
 	if !e.selecting || e.cursorCol != 0 {
 		t.Fatal("ctrl+shift+home should select to the doc start")
+	}
+}
+
+// The Focus Line draws the text after a gutter as wide as the markdown prefix:
+// the cursor has to stay inside the editor whatever the prefix.
+func TestCursorStaysInViewWithPrefix(t *testing.T) {
+	long := strings.Repeat("a", 60)
+	for _, prefix := range []string{"", "- ", "# ", "### ", "1. ", "10. ", "- [ ] ", "> ", "  - "} {
+		e := New([]string{prefix + long}, 20, 5)
+		for _, step := range []string{"end", "left", "left", "right", "home", "end"} {
+			e = press(e, tea.KeyMsg{Type: map[string]tea.KeyType{"end": tea.KeyEnd, "left": tea.KeyLeft, "right": tea.KeyRight, "home": tea.KeyHome}[step]})
+			pos := markdown.PrefixWidth(e.LineAt(e.cursorLine)) + e.cursorCol - e.hScroll
+			if pos < 0 || pos >= e.width {
+				t.Fatalf("prefix %q after %s: cursor drawn at cell %d of %d", prefix, step, pos, e.width)
+			}
+		}
 	}
 }
