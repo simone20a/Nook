@@ -56,6 +56,17 @@ any other editor too. Deleting a note or a folder removes it from the disk for g
 (there is no trash). Only `.md` files and
 folders are shown, any other file in the folder is left alone.
 
+To work in another folder for a single run, pass `-f`:
+
+```sh
+./nook -f ~/Documents/project-notes   # also -f=DIR, --folder DIR
+```
+
+`-f` wins over `notes_dir` and `NOOK_DIR`, applies to that run only and changes
+nothing in the configuration; without it Nook uses `~/.nook` (or `notes_dir`). The
+folder is created if it does not exist, `~` is expanded and a relative path is
+taken from where you run Nook. The daily notes go in its `Daily` folder.
+
 Nook uses its dark colour theme by default. Switch to the light one, follow the
 terminal's background, or write your own in the [configuration](#configuration)
 (`theme = "light"`), or for a single run with `NOOK_THEME=light ./nook`.
@@ -141,19 +152,87 @@ The Focus Line of a table row still shows the raw text.
 | `ctrl+c` | quit immediately |
 | `ctrl+shift+c` / `ctrl+shift+y` | copy the selection (see below) |
 | `↑` `↓` `←` `→` | move |
-| `home` / `end` | start / end of line |
-| `ctrl+home` / `ctrl+end`, `ctrl+↑` / `ctrl+↓` | start / end of document |
+| `home` / `end`, `ctrl+a` / `ctrl+e` (`cmd+←` / `cmd+→`) | start / end of line |
+| `ctrl+home` / `ctrl+end`, `ctrl+↑` / `ctrl+↓` (`cmd+↑` / `cmd+↓`) | start / end of document |
 | `pgup` / `pgdn` | page |
-| `ctrl+←` / `ctrl+→` (or `alt+←` / `alt+→`) | word backward / forward |
-| `shift+arrows`, `shift+home`/`end`, `shift+ctrl+←/→` | selection |
+| `alt+←` / `alt+→` (or `ctrl+←` / `ctrl+→`) | word backward / forward |
+| `shift` + any of the moves above | select (by character, word, line or document) |
 | mouse drag | select from the pressed point to the cell reached |
-| `backspace` / `delete` / `enter` | delete / delete forward / new line |
-| `alt+backspace` | delete the previous word |
-| `ctrl+u` / `ctrl+k` | delete to start / end of line |
+| `backspace` / `delete` / `enter` | delete / delete forward / new line (see [Lists](#lists)) |
+| `alt+backspace` / `alt+delete` (or `ctrl+w` / `ctrl+delete`) | delete the previous / next word |
+| `ctrl+u` / `ctrl+k` (`cmd+backspace` / `cmd+delete`) | delete to start / end of line |
 | `ctrl+shift+z` / `ctrl+y` | undo / redo (see below) |
 
-In the *Save / Discard / Cancel* popup: `←`/`→` choose, `enter` confirms, `esc`
-returns to the editor.
+### Lists
+
+`enter` at the end of a list item starts the next one: the same bullet (`-`,
+`*`, `+`) with the same indentation, the next number (`1.` → `2.`), or a new
+unchecked box for `- [ ]` / `- [x]` items. If you press `enter` inside the item,
+the text after the cursor moves to the new item. `enter` on an empty item ends
+the list (the marker is removed). Nothing is continued when the cursor is inside
+the marker, inside a fenced code block, or when you paste text. Numbers of the
+items that follow are not renumbered. It also works in vim INSERT mode.
+
+### Moving, selecting and deleting by word, line and document
+
+Moves, selections and deletions combine: pick a **unit** (character, word, line,
+document), an **action** (move, select with `shift`, delete) and a direction.
+
+| Unit | Move | Select | Delete |
+|---|---|---|---|
+| character | `←` `→` | `shift+←/→` | `backspace`, `delete` |
+| word | `alt+←/→` | `shift+alt+←/→` | `alt+backspace`, `alt+delete` |
+| line | `cmd+←/→` (or `home`/`end`) | `shift+cmd+←/→` (or `shift+home`/`end`) | `cmd+backspace`, `cmd+delete` (or `ctrl+u`/`ctrl+k`) |
+| document | `cmd+↑/↓` (or `ctrl+home`/`end`) | `shift+cmd+↑/↓` (or `ctrl+shift+home`/`end`) | — |
+
+At the edge of a line the unit goes on in the neighbouring line, as the arrow
+keys do. Word moves go on from the end of the previous line (`alt+←`) or the
+start of the next one (`alt+→`); `cmd+←` at the start of a line goes to the end
+of the previous line and a second press to its start (the same for `cmd+→`);
+deleting a word or to the line edge at the very start or end of a line joins it
+with the neighbour. With a selection, deleting removes the selection. Each
+deletion is a step of its own for undo. These keys work in normal mode only: vim
+mode has its own motions and reading mode is read only.
+
+**Terminals.** A terminal passes to Nook only the keys it knows how to encode, and
+the `cmd` key is usually kept by the terminal, so Nook accepts several spellings
+of each command:
+
+- *kitty* (macOS): add to `kitty.conf` to make the `cmd` combinations reach Nook
+  (`alt` needs `macos_option_as_alt yes`):
+
+  ```conf
+  map cmd+left         send_text all \x1b[1;9D
+  map shift+cmd+left   send_text all \x1b[1;10D
+  map cmd+right        send_text all \x1b[1;9C
+  map shift+cmd+right  send_text all \x1b[1;10C
+  map cmd+up           send_text all \x1b[1;9A
+  map shift+cmd+up     send_text all \x1b[1;10A
+  map cmd+down         send_text all \x1b[1;9B
+  map shift+cmd+down   send_text all \x1b[1;10B
+  map cmd+backspace    send_text all \x1b[127;9u
+  map cmd+delete       send_text all \x1b[3;9~
+  ```
+
+- *iTerm2*: in Profiles → Keys → Key Mappings choose the *Natural Text Editing*
+  preset: `cmd+←/→` send `ctrl+a` / `ctrl+e`, `cmd+backspace` sends `ctrl+u` and
+  `option+←/→` send `alt+b` / `alt+f`, all understood by Nook. For the `shift+cmd`
+  selections add a mapping that sends the escape sequences listed for kitty
+  ("Send Escape Sequence" or "Send Hex Code").
+- *Terminal.app*: tick *Use Option as Meta key* in Settings → Profiles → Keyboard
+  for the `alt` combinations, and add key mappings for `cmd+←/→` that send
+  `ctrl+a` / `ctrl+e` (`\001` / `\005`) or the sequences above.
+- *Windows* (Windows Terminal, PowerShell, cmd) and Linux: there is no `cmd` key,
+  so use the columns in brackets: `ctrl+←/→` for words (and `alt+←/→`),
+  `home`/`end` and `ctrl+home`/`ctrl+end` for line and document, with `shift` to
+  select; `ctrl+w` (or `ctrl+backspace`) and `ctrl+delete` delete by word and
+  `ctrl+u` / `ctrl+k` to the line edges. Only the `cmd` spellings are
+  unavailable there.
+
+The *Save / Discard / Cancel* popup is laid out like the formatting palette, with
+the note's name and a line explaining each choice: press `s`, `d` or `c` to pick one
+at once, or move with `↑`/`↓` (or `←`/`→`) and press `enter`; `esc` returns to the
+editor.
 
 The selection is visible: selected text is highlighted both on the (raw) Focus
 Line and on rendered lines, where the highlight is mapped onto the markdown

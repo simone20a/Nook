@@ -170,3 +170,52 @@ func Init() (string, error) {
 	_, err = f.WriteString(Example)
 	return cfg.File, err
 }
+
+// FolderArg takes the -f option (also -f=DIR, --folder DIR and --folder=DIR)
+// out of the command line arguments and returns the notes folder it names,
+// made absolute and with a leading ~ expanded, plus the arguments left. The
+// folder is "" when the option is not there. Only the first -f counts.
+func FolderArg(args []string) (dir string, rest []string, err error) {
+	return folderArg(args, os.UserHomeDir)
+}
+
+func folderArg(args []string, home func() (string, error)) (string, []string, error) {
+	var dir string
+	var rest []string
+	found := false
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		val, isFlag, inline := "", false, false
+		switch {
+		case a == "-f" || a == "--folder":
+			isFlag = true
+		case strings.HasPrefix(a, "-f="):
+			isFlag, inline, val = true, true, a[3:]
+		case strings.HasPrefix(a, "--folder="):
+			isFlag, inline, val = true, true, a[9:]
+		}
+		if !isFlag || found {
+			rest = append(rest, a)
+			continue
+		}
+		if !inline {
+			if i+1 >= len(args) {
+				return "", nil, fmt.Errorf("%s needs a folder", a)
+			}
+			i++
+			val = args[i]
+		}
+		if strings.TrimSpace(val) == "" {
+			return "", nil, fmt.Errorf("%s needs a folder", a)
+		}
+		p, err := expandHome(val, home)
+		if err != nil {
+			return "", nil, err
+		}
+		if p, err = filepath.Abs(p); err != nil {
+			return "", nil, err
+		}
+		dir, found = p, true
+	}
+	return dir, rest, nil
+}

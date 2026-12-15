@@ -51,7 +51,9 @@ func editKind(key tea.KeyMsg) string {
 			return "type"
 		}
 	case tea.KeyBackspace, tea.KeyDelete:
-		return "delete"
+		if !key.Alt {
+			return "delete"
+		}
 	}
 	return ""
 }

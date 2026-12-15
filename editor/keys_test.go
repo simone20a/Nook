@@ -212,24 +212,25 @@ func TestWordMovement(t *testing.T) {
 		}
 	})
 
-	t.Run("word movements stay on the line", func(t *testing.T) {
+	t.Run("word movements go on in the neighbouring line", func(t *testing.T) {
 		// The cursor starts at the end of the first line ("foo", column 3).
 		e := New([]string{"foo", "bar"}, 20, 5)
 
 		e = press(e, tea.KeyMsg{Type: tea.KeyCtrlRight})
-		if got := e.CursorRow(); got != 1 {
-			t.Fatalf("after ctrl+right CursorRow() = %d, want 1 (no crossing of lines)", got)
+		if got := e.CursorRow(); got != 2 {
+			t.Fatalf("after ctrl+right CursorRow() = %d, want 2", got)
 		}
 		if got := e.CursorCol1(); got != 4 {
-			t.Fatalf("after ctrl+right CursorCol1() = %d, want 4", got)
+			t.Fatalf("after ctrl+right CursorCol1() = %d, want 4 (end of %q)", got, "bar")
 		}
 
 		e = press(e, tea.KeyMsg{Type: tea.KeyCtrlLeft})
-		if got := e.CursorRow(); got != 1 {
-			t.Fatalf("after ctrl+left CursorRow() = %d, want 1", got)
+		if got := e.CursorRow(); got != 2 || e.CursorCol1() != 1 {
+			t.Fatalf("after ctrl+left at %d:%d, want 2:1", got, e.CursorCol1())
 		}
-		if got := e.CursorCol1(); got != 1 {
-			t.Fatalf("after ctrl+left CursorCol1() = %d, want 1", got)
+		e = press(e, tea.KeyMsg{Type: tea.KeyCtrlLeft})
+		if got := e.CursorRow(); got != 1 || e.CursorCol1() != 1 {
+			t.Fatalf("after the second ctrl+left at %d:%d, want 1:1 (start of %q)", got, e.CursorCol1(), "foo")
 		}
 	})
 
