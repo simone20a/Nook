@@ -6,7 +6,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"nook/internal/markdown"
+	"github.com/simone20a/Nook/markdown"
 )
 
 func at(e Editor) (int, int) { return e.CursorRow(), e.CursorCol1() }
