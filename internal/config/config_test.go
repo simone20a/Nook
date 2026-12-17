@@ -73,6 +73,28 @@ func TestEnvironmentWins(t *testing.T) {
 	}
 }
 
+func TestNookDirExpandsHome(t *testing.T) {
+	h := t.TempDir()
+	cfg, err := load(env(map[string]string{"NOOK_DIR": "~/Notes"}), home(h))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := filepath.Join(h, "Notes"); cfg.NotesDir != want {
+		t.Errorf("NotesDir = %q, want %q", cfg.NotesDir, want)
+	}
+}
+
+func TestNookDirMustBeAbsolute(t *testing.T) {
+	h := t.TempDir()
+	_, err := load(env(map[string]string{"NOOK_DIR": "notes"}), home(h))
+	if err == nil {
+		t.Fatal("load() accepted a relative NOOK_DIR")
+	}
+	if !strings.Contains(err.Error(), "NOOK_DIR") {
+		t.Errorf("error = %q, want it to name NOOK_DIR", err)
+	}
+}
+
 func TestXDGAndNookConfig(t *testing.T) {
 	x := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(x, "Nook"), 0o755); err != nil {

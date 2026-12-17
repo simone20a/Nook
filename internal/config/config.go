@@ -83,7 +83,14 @@ func load(getenv func(string) string, home func() (string, error)) (Config, erro
 		cfg.Reading = v == "1"
 	}
 	if v := getenv("NOOK_DIR"); v != "" {
-		cfg.NotesDir = v
+		p, err := expandHome(v, home)
+		if err != nil {
+			return cfg, fmt.Errorf("NOOK_DIR: %v", err)
+		}
+		if !filepath.IsAbs(p) {
+			return cfg, fmt.Errorf("NOOK_DIR must be an absolute path or start with ~/, got %q", v)
+		}
+		cfg.NotesDir = p
 	}
 	return cfg, nil
 }
